@@ -1,0 +1,455 @@
+fileFormatVersion: 2
+guid: 0d52209dc035a7c4b85ff6d526984bce
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7097728005432152220
+    second: tabletop_carpet_0
+  - first:
+      213: 7929813709061682863
+    second: tabletop_carpet_1
+  - first:
+      213: -4566327960039452939
+    second: tabletop_carpet_2
+  - first:
+      213: 5114108739412992565
+    second: tabletop_carpet_3
+  - first:
+      213: 7267286857730584282
+    second: tabletop_carpet_4
+  - first:
+      213: -2699678750259570625
+    second: tabletop_carpet_5
+  - first:
+      213: -1717466257600073534
+    second: tabletop_carpet_6
+  - first:
+      213: -8150642150628403732
+    second: tabletop_carpet_7
+  - first:
+      213: 4844796570845080636
+    second: tabletop_carpet_8
+  - first:
+      213: 7661018183118077771
+    second: tabletop_carpet_9
+  - first:
+      213: 6107975956482480063
+    second: tabletop_carpet_10
+  - first:
+      213: 3633372501934223686
+    second: tabletop_carpet_11
+  - first:
+      213: -4549328519009760165
+    second: tabletop_carpet_12
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: tabletop_carpet_0
+      rect:
+        serializedVersion: 2
+        x: 524
+        y: 916
+        width: 61
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c90102cf302308260800000000000000
+      internalID: 7097728005432152220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tabletop_carpet_1
+      rect:
+        serializedVersion: 2
+        x: 604
+        y: 57
+        width: 1316
+        height: 1023
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa6f4afed8b5c0e60800000000000000
+      internalID: 7929813709061682863
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tabletop_carpet_2
+      rect:
+        serializedVersion: 2
+        x: 574
+        y: 867
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fe0aede9e421a0c0800000000000000
+      internalID: -4566327960039452939
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tabletop_carpet_3
+      rect:
+        serializedVersion: 2
+        x: 589
+        y: 862
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 532ae638dc6f8f640800000000000000
+      internalID: 5114108739412992565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tabletop_carpet_4
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 862
+        width: 15
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ade65e3b4e69ad460800000000000000
+      internalID: 7267286857730584282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tabletop_carpet_5
+      rect:
+        serializedVersion: 2
+        x: 595
+        y: 822
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f389b1bea70d88ad0800000000000000
+      internalID: -2699678750259570625
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tabletop_carpet_6
+      rect:
+        serializedVersion: 2
+        x: 595
+        y: 793
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c0370ac9855a28e0800000000000000
+      internalID: -1717466257600073534
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tabletop_carpet_7
+      rect:
+        serializedVersion: 2
+        x: 596
+        y: 786
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce5d770e52a13ee80800000000000000
+      internalID: -8150642150628403732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tabletop_carpet_8
+      rect:
+        serializedVersion: 2
+        x: 597
+        y: 760
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3c6046ffcc2c3340800000000000000
+      internalID: 4844796570845080636
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tabletop_carpet_9
+      rect:
+        serializedVersion: 2
+        x: 601
+        y: 721
+        width: 11
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4fbf8e9277615a60800000000000000
+      internalID: 7661018183118077771
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tabletop_carpet_10
+      rect:
+        serializedVersion: 2
+        x: 627
+        y: 709
+        width: 10
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fb7d3ce55c3e3c450800000000000000
+      internalID: 6107975956482480063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tabletop_carpet_11
+      rect:
+        serializedVersion: 2
+        x: 606
+        y: 683
+        width: 6
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64136724a055c6230800000000000000
+      internalID: 3633372501934223686
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tabletop_carpet_12
+      rect:
+        serializedVersion: 2
+        x: 630
+        y: 608
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5c8ed9b0d98dd0c0800000000000000
+      internalID: -4549328519009760165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      tabletop_carpet_0: 7097728005432152220
+      tabletop_carpet_1: 7929813709061682863
+      tabletop_carpet_10: 6107975956482480063
+      tabletop_carpet_11: 3633372501934223686
+      tabletop_carpet_12: -4549328519009760165
+      tabletop_carpet_2: -4566327960039452939
+      tabletop_carpet_3: 5114108739412992565
+      tabletop_carpet_4: 7267286857730584282
+      tabletop_carpet_5: -2699678750259570625
+      tabletop_carpet_6: -1717466257600073534
+      tabletop_carpet_7: -8150642150628403732
+      tabletop_carpet_8: 4844796570845080636
+      tabletop_carpet_9: 7661018183118077771
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
