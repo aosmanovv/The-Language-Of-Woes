@@ -163,13 +163,14 @@ namespace TLOW
             SetupVerdictView();
             ShuffleNotebook();
             SetupAmbience();
+            SetupHud();
 
             if (db.targets.Length < 3 || db.junk.Length == 0)
             {
                 Debug.LogError("[GameScreen] words.json is empty or not assigned.");
                 return;
             }
-            StartCoroutine(NextItem(true));
+            StartCoroutine(Intro());
         }
 
         void Update()
@@ -195,6 +196,23 @@ namespace TLOW
             return c >= 'A' && c <= 'Z' ? c : '\0';
         }
 
+        /// <summary>New puzzle + every text on the desk, filled before anything is shown.</summary>
+        void PrepareItem()
+        {
+            item++;
+            puzzle = CipherPuzzle.Generate(db, rng, junkWordsInText, decoysForEachTarget, KnownLetters());
+            found = 0;
+            foundIdx.Clear();
+            revealedIdx.Clear();
+            verdictDone = false;
+            verdictPhase = false;
+            hovered = -1;
+            ApplyHints();
+            RenderPaper();
+            RenderTask();
+            itemLabel.text = "ITEM " + item;
+        }
+
         IEnumerator NextItem(bool first)
         {
             busy = true;
@@ -203,20 +221,10 @@ namespace TLOW
             if (verdictView) yield return StartCoroutine(ExitVerdictView());
             else if (!first) { Sfx("sfx_paper", 0.6f); yield return StartCoroutine(MovePaper(paperY, 1400f, 0.45f, EaseIn)); }
 
-            item++;
-            puzzle = CipherPuzzle.Generate(db, rng, junkWordsInText, decoysForEachTarget, KnownLetters());
-            found = 0;
-            foundIdx.Clear();
-            revealedIdx.Clear();
-            verdictPhase = false;
-            hovered = -1;
-            ApplyHints();
-            RenderPaper();
-            RenderTask();
-            itemLabel.text = "ITEM " + item;
+            if (!first || puzzle == null) PrepareItem();
 
             Sfx("sfx_fax", 0.7f);
-            yield return StartCoroutine(MovePaper(-1400f, paperOffsetTop.y, 0.9f, EaseOutBack));
+            yield return StartCoroutine(MovePaper(-1400f, paperOffsetTop.y, 0.8f, EaseOutCubic)); // no overshoot: the paper bottom is unpainted
             paperTargetY = paperOffsetTop.y;
             busy = false;
         }
@@ -305,8 +313,10 @@ namespace TLOW
                 correct = cursed == puzzle.isCursed
             };
             results.Add(rec);
+            verdictDone = true;
+            RefreshInfo();
             OnVerdict?.Invoke(rec);
-            taskVerdictText.text = "<s>" + puzzle.verdictWord + "</s>";
+            taskVerdictText.text = "<alpha=#66>" + puzzle.verdictWord; // the cursed font has no '_' for <s>
             StartCoroutine(Pop((RectTransform)(cursed ? cursedButton : cleanButton).transform));
             StartCoroutine(VerdictFeedback(rec));
         }
@@ -536,6 +546,7 @@ namespace TLOW
             taskVerdictText.text = verdictPhase ? puzzle.verdictWord : "";
             RenderReading();
             RenderFocusPanel();
+            RefreshInfo();
         }
 
         /// <summary>The current target written in the cursed language as far as the notebook knows it.</summary>
@@ -579,6 +590,7 @@ namespace TLOW
 
         void RefreshLives()
         {
+            UpdateCandles();
             if (lifeIcons == null) return;
             for (int i = 0; i < lifeIcons.Length; i++)
             {
@@ -803,9 +815,221 @@ namespace TLOW
                         lifeIcons[i].color = c;
                     }
 
+            if (candleImg != null && !candleAnimating)
+            {
+                float f = 1f - gust * 0.45f * Mathf.PerlinNoise(time * 20f, 4.2f) - 0.04f * fast;
+                candleImg.color = new Color(f, f, f, 1f);
+            }
+
             // the parchment breathes a little
             if (!paperAnimating && paperGroup != null)
                 paperGroup.localEulerAngles = new Vector3(0f, 0f, Mathf.Sin(time * 0.6f) * 0.35f);
+        }
+
+        // ---- HUD: candle window (lives) and info panel (week, words left) ----
+        [Header("HUD")]
+        public int week = 1;
+        [Tooltip("Filled automatically in the editor from Assets/_Project/Art/GameScene")]
+        public Texture2D windowArt, infoArt, candles1Art, candles2Art, candles3Art;
+        static readonly Rect WindowRect = new Rect(1610f, 677f, 269f, 403f);   // stage pixels, from the art layout
+        static readonly Rect CandlesRect = new Rect(1677f, 679f, 151f, 319f);
+        static readonly Rect InfoRect = new Rect(1611f, 385f, 309f, 250f);
+        RectTransform hudWindow, hudInfo;
+        Image candleImg;
+        Sprite[] candleSprites; // index = lives (1..3)
+        TextMeshProUGUI weekText, wordsText;
+        int shownLives = -1, shownWeek = -1, shownWords = -1;
+        Vector2 weekHome, wordsHome;
+        Color hudTextColor;
+        bool candleAnimating, verdictDone, hudReady;
+
+        void SetupHud()
+        {
+            // the art files are full 1920x1080 layers: cut out just the drawn part
+            var windowSprite = Cut(windowArt, WindowRect);
+            var infoSprite = Cut(infoArt, InfoRect);
+            candleSprites = new[] { null, Cut(candles1Art, CandlesRect), Cut(candles2Art, CandlesRect), Cut(candles3Art, CandlesRect) };
+            if (windowSprite == null || infoSprite == null) return;
+
+            // the old placeholder lives and item label are replaced by the HUD
+            if (lifeIcons != null) foreach (var l in lifeIcons) if (l != null) l.gameObject.SetActive(false);
+            if (itemLabel != null) itemLabel.gameObject.SetActive(false);
+
+            // candle window
+            var w = Img("CandleWindow", stage, windowSprite);
+            w.raycastTarget = true;
+            hudWindow = w.rectTransform;
+            PlaceCenter(hudWindow, WindowRect.center.x, WindowRect.center.y, WindowRect.width, WindowRect.height);
+            hudWindow.gameObject.AddComponent<HoverScale>();
+            candleImg = Img("Candles", hudWindow, candleSprites[3]);
+            var cr = candleImg.rectTransform;
+            cr.anchorMin = cr.anchorMax = new Vector2(0.5f, 0.5f);
+            cr.anchoredPosition = CandlesRect.center - WindowRect.center;
+            cr.sizeDelta = CandlesRect.size;
+
+            // info panel
+            var info = Img("InfoPanel", stage, infoSprite);
+            info.raycastTarget = true;
+            hudInfo = info.rectTransform;
+            PlaceCenter(hudInfo, InfoRect.center.x, InfoRect.center.y, InfoRect.width, InfoRect.height);
+            hudInfo.gameObject.AddComponent<HoverScale>().hoverScale = 1.04f;
+            var screenColor = new Color32(232, 196, 110, 255);
+            weekText = Txt("Week", hudInfo, handFont, 110, screenColor, TextAlignmentOptions.Center);
+            PlaceCenter(weekText.rectTransform, 136f, 150f, 200f, 120f);
+            weekText.textWrappingMode = TextWrappingModes.NoWrap;
+            wordsText = Txt("Words", hudInfo, handFont, 34, screenColor, TextAlignmentOptions.Center);
+            PlaceCenter(wordsText.rectTransform, 136f, 62f, 220f, 50f);
+            wordsText.textWrappingMode = TextWrappingModes.NoWrap;
+            weekHome = weekText.rectTransform.anchoredPosition;
+            wordsHome = wordsText.rectTransform.anchoredPosition;
+            hudTextColor = screenColor;
+
+            // make room on the carpet: hint, stamps and loupe button go under the panels
+            if (verdictHint != null)
+            {
+                PlaceCenter(verdictHint.rectTransform, 1760f, 325f, 330f, 110f);
+                verdictHint.enableAutoSizing = true;
+                verdictHint.fontSizeMin = 16f;
+                verdictHint.fontSizeMax = 30f;
+            }
+            if (cursedButton != null) ((RectTransform)cursedButton.transform).anchoredPosition = new Vector2(1760f, 215f);
+            if (cleanButton != null) ((RectTransform)cleanButton.transform).anchoredPosition = new Vector2(1760f, 100f);
+            if (zoomButton != null) ((RectTransform)zoomButton.transform).anchoredPosition = new Vector2(1760f, 325f);
+
+            hudReady = true;
+            shownLives = lives;
+            candleImg.sprite = candleSprites[Mathf.Clamp(lives, 1, 3)];
+        }
+
+        static Sprite Cut(Texture2D tex, Rect r)
+        {
+            if (tex == null) return null;
+            r.xMax = Mathf.Min(r.xMax, tex.width);
+            r.yMax = Mathf.Min(r.yMax, tex.height);
+            return Sprite.Create(tex, r, new Vector2(0.5f, 0.5f), 100f);
+        }
+
+#if UNITY_EDITOR
+        void OnValidate()
+        {
+            const string dir = "Assets/_Project/Art/GameScene/";
+            bool changed = false;
+            Texture2D Load(Texture2D cur, string file)
+            {
+                if (cur != null) return cur;
+                var t = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(dir + file);
+                if (t != null) changed = true;
+                return t;
+            }
+            windowArt = Load(windowArt, "candles_monitor.png");
+            infoArt = Load(infoArt, "second_monitor.png");
+            candles1Art = Load(candles1Art, "1candle.png");
+            candles2Art = Load(candles2Art, "2candles.png");
+            candles3Art = Load(candles3Art, "3candles.png");
+            if (changed && !Application.isPlaying)
+                UnityEditor.EditorApplication.delayCall += () =>
+                {
+                    if (this == null) return;
+                    UnityEditor.EditorUtility.SetDirty(this);
+                    UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(gameObject.scene);
+                };
+        }
+#endif
+
+        IEnumerator HudIntro()
+        {
+            Vector2 wHome = hudWindow.anchoredPosition, iHome = hudInfo.anchoredPosition;
+            hudWindow.anchoredPosition = wHome + new Vector2(0f, 480f);
+            hudInfo.anchoredPosition = iHome + new Vector2(380f, 0f);
+            float t = 0f, dur = 0.7f;
+            while (t < dur + 0.15f)
+            {
+                t += Time.unscaledDeltaTime;
+                hudWindow.anchoredPosition = Vector2.Lerp(wHome + new Vector2(0f, 480f), wHome, EaseOutCubic(Mathf.Clamp01(t / dur)));
+                hudInfo.anchoredPosition = Vector2.Lerp(iHome + new Vector2(380f, 0f), iHome, EaseOutCubic(Mathf.Clamp01((t - 0.15f) / dur)));
+                yield return null;
+            }
+            hudWindow.anchoredPosition = wHome;
+            hudInfo.anchoredPosition = iHome;
+        }
+
+        /// <summary>One more candle goes out: the picture dims, swaps, and comes back.</summary>
+        void UpdateCandles()
+        {
+            if (!hudReady || candleImg == null || shownLives == lives) return;
+            int target = Mathf.Clamp(lives, 1, 3);
+            bool losing = lives < shownLives;
+            shownLives = lives;
+            StartCoroutine(SwapCandles(candleSprites[target], losing ? 0.3f : 1.6f));
+        }
+
+        IEnumerator SwapCandles(Sprite next, float dimTo)
+        {
+            candleAnimating = true;
+            float t = 0f;
+            while (t < 0.3f)
+            {
+                t += Time.unscaledDeltaTime;
+                float v = Mathf.Lerp(1f, Mathf.Min(dimTo, 1f), t / 0.3f);
+                candleImg.color = new Color(v, v, v, 1f);
+                yield return null;
+            }
+            if (next != null) candleImg.sprite = next;
+            if (lives <= 0) { candleAnimating = false; yield break; } // stays dark during the blackout
+            t = 0f;
+            while (t < 0.35f)
+            {
+                t += Time.unscaledDeltaTime;
+                float v = Mathf.Lerp(Mathf.Min(dimTo, 1f), 1f, t / 0.35f);
+                candleImg.color = new Color(v, v, v, 1f);
+                yield return null;
+            }
+            candleImg.color = Color.white;
+            candleAnimating = false;
+        }
+
+        public void SetWeek(int value)
+        {
+            week = value;
+            RefreshInfo();
+        }
+
+        void RefreshInfo()
+        {
+            if (!hudReady || puzzle == null) return;
+            int words = verdictDone ? 0 : 4 - found; // 3 words to find + the final word
+            if (week != shownWeek) { shownWeek = week; StartCoroutine(SnapNumber(weekText, week.ToString(), 1.7f, weekHome)); }
+            if (words != shownWords) { shownWords = words; StartCoroutine(SnapNumber(wordsText, "Words: " + words, 1.35f, wordsHome)); }
+        }
+
+        /// <summary>Sharp number change: the old value jumps away, the new one slams in.</summary>
+        IEnumerator SnapNumber(TMP_Text text, string value, float punch, Vector2 home)
+        {
+            var rt = text.rectTransform;
+            Color baseColor = hudTextColor;
+            float t = 0f;
+            while (t < 0.06f)
+            {
+                t += Time.unscaledDeltaTime;
+                float k = t / 0.06f;
+                rt.anchoredPosition = home + new Vector2(0f, 26f * k);
+                var c = baseColor; c.a = 1f - k; text.color = c;
+                yield return null;
+            }
+            text.text = value;
+            t = 0f;
+            while (t < 0.16f)
+            {
+                t += Time.unscaledDeltaTime;
+                float k = Mathf.Clamp01(t / 0.16f);
+                rt.anchoredPosition = home + new Vector2(0f, -18f * (1f - k));
+                rt.localScale = Vector3.one * Mathf.Lerp(punch, 1f, k * k);
+                text.color = Color.Lerp(Color.white, baseColor, k);
+                yield return null;
+            }
+            rt.anchoredPosition = home;
+            rt.localScale = Vector3.one;
+            text.color = baseColor;
         }
 
         // ---- verdict view ----
@@ -1324,6 +1548,49 @@ namespace TLOW
         }
 
         static float EaseIn(float x) => x * x * x;
+        static float EaseOutCubic(float x) => 1f - Mathf.Pow(1f - x, 3f);
+
+        /// <summary>
+        /// The desk assembles itself. Every piece slides in from the screen edge its art is cut at,
+        /// and without overshoot, so the undrawn edges never come into view.
+        /// </summary>
+        IEnumerator Intro()
+        {
+            busy = true;
+            PrepareItem(); // texts, numbers and the task are final before they come into view
+            RectTransform Find(string n) => stage.Find(n) as RectTransform;
+            var carpetParts = new[] { Find("Carpet"), Find("CarpetBit") };
+            var bookParts = new[] { Find("Notes"), Find("Notebook") };
+            var taskParts = new[] { taskGroup };
+
+            var all = new List<(RectTransform rt, Vector2 home, Vector2 from, float delay)>();
+            void Add(RectTransform[] parts, Vector2 offset, float delay)
+            {
+                foreach (var rt in parts)
+                    if (rt != null) all.Add((rt, rt.anchoredPosition, rt.anchoredPosition + offset, delay));
+            }
+            Add(carpetParts, new Vector2(0f, 1100f), 0f);      // carpet is cut at the top and right: comes from the top
+            Add(bookParts, new Vector2(-700f, 0f), 0.15f);     // book is cut at the left: comes from the left
+            Add(taskParts, new Vector2(0f, -420f), 0.3f);      // task paper comes up from below
+            if (hudWindow != null) all.Add((hudWindow, hudWindow.anchoredPosition, hudWindow.anchoredPosition + new Vector2(0f, 480f), 0.45f));
+            if (hudInfo != null) all.Add((hudInfo, hudInfo.anchoredPosition, hudInfo.anchoredPosition + new Vector2(380f, 0f), 0.6f));
+            foreach (var a in all) a.rt.anchoredPosition = a.from;
+            // park the cursed sheet below the screen until the desk is ready (and keep the scroll from pulling it back)
+            SetPaperY(-1400f);
+            paperTargetY = -1400f;
+
+            Sfx("sfx_paper", 0.5f);
+            float t = 0f, dur = 0.7f, end = 0.6f + dur;
+            while (t < end)
+            {
+                t += Time.unscaledDeltaTime;
+                foreach (var a in all)
+                    a.rt.anchoredPosition = Vector2.Lerp(a.from, a.home, EaseOutCubic(Mathf.Clamp01((t - a.delay) / dur)));
+                yield return null;
+            }
+            foreach (var a in all) a.rt.anchoredPosition = a.home;
+            yield return StartCoroutine(NextItem(true));
+        }
         static float EaseOutBack(float x)
         {
             const float c1 = 1.4f, c3 = c1 + 1f;
