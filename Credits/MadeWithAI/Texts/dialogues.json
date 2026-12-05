@@ -1,0 +1,211 @@
+{
+  "_help": "Все реплики игры. Поле when - комментарий, когда фраза появляется (игра его не читает). Меняйте только text, lines, name, description. id не менять. Перенос строки - \\n.",
+
+  "welcome": {
+    "when": "Письмо из двух страниц. Один раз за новую игру, перед экраном начала 1-го дня. lines - абзацы страницы. Пишите коротко",
+    "title": "Welcome to the Curse Indicating Department!",
+    "pages": [
+      {
+        "lines": [
+          "We check everything that adventurers bring home from ruins and raids, before it reaches the royal vaults.",
+          "We have been especially careful since the Queen's unfortunate accident."
+        ]
+      },
+      {
+        "lines": [
+          "The Department answers to the King's three advisors: the Alchemist, the Druid and the Archivist.",
+          "Your job is to read the analyzer's faxes, translate its answer and stamp each item CURSED or CLEAN."
+        ]
+      }
+    ],
+    "ps": "Mistakes cost candles. Mind the clock.",
+    "next": "Read on",
+    "button": "Report for duty"
+  },
+
+  "colleague": [
+    {
+      "id": "first",
+      "when": "В самом начале 1-го дня, когда лёг первый предмет. Один раз за игру, кнопка Skip отключает коллегу",
+      "lines": [
+        "Hi! This is the analyzer. It reads every artefact and faxes you its answer in the Language of Woes.",
+        "The little paper shows a word. Find the same word in the cursed text and click it. Beware of look-alikes!",
+        "Letters you learn go into your notebook, and you may write there yourself. Space opens the loupe."
+      ]
+    },
+    {
+      "id": "verdict",
+      "when": "Когда на первой сложности найдены 3 слова и открылась сборка последнего слова. Один раз за игру, кнопка Skip отключает коллегу",
+      "lines": [
+        "Three words found. Now spell the last one: type it, or click the glowing symbols.",
+        "A real word means the item is CURSED. Gibberish means it is CLEAN."
+      ]
+    },
+    {
+      "id": "mistake",
+      "when": "После первого неправильного клика по слову (сгорела свеча). Один раз за игру, кнопка Skip отключает коллегу",
+      "lines": [
+        "Feel that? A wrong word lets the curse reach you. One candle is gone.",
+        "Lose all three and you will black out."
+      ]
+    },
+    {
+      "id": "blackout",
+      "when": "После первого блэкаута (потеряны все свечи). Один раз за игру, кнопка Skip отключает коллегу",
+      "lines": [
+        "You blacked out, so I scrapped that item. It counts as not approved.",
+        "Some of your notes got smudged. You will have to restore them."
+      ]
+    },
+    {
+      "id": "report",
+      "when": "На первом отчёте в конце дня. Один раз за игру, кнопка Skip отключает коллегу",
+      "lines": [
+        "End of shift. At least half of your verdicts must be right, or you are out.",
+        "A perfect day relights all your candles."
+      ]
+    },
+    {
+      "id": "level2",
+      "when": "Когда впервые попадается предмет 2-й сложности. Один раз за игру, кнопка Skip отключает коллегу",
+      "lines": [
+        "A harder one. There is no word to look for: see the two digits on your little paper.",
+        "Mark the three words that have the green digit and not the red one.",
+        "Then translate them. If together they make sense, CURSED. If not, CLEAN."
+      ]
+    }
+  ],
+
+  "bossNotes": [
+    {
+      "day": 1,
+      "when": "Экран начала дня 1 (понедельник)",
+      "text": "\"Desk's yours. The last guy doesn't need it anymore.\""
+    },
+    {
+      "day": 2,
+      "when": "Экран начала дня 2 (вторник)",
+      "text": "\"Two today. Don't lick anything.\""
+    },
+    {
+      "day": 3,
+      "when": "Экран начала дня 3 (среда)",
+      "text": "\"Machine's printing numbers now. No, I didn't fix it.\""
+    },
+    {
+      "day": 4,
+      "when": "Экран начала дня 4 (четверг)",
+      "text": "\"Candles come out of your pay. Keep them lit.\""
+    },
+    {
+      "day": 5,
+      "when": "Экран начала дня 5 (пятница)",
+      "text": "\"A big haul from the old crypt. You get more time - use it.\""
+    },
+    {
+      "day": 6,
+      "when": "Экран начала дня 6 (суббота)",
+      "text": "\"Management is watching. So is something else.\""
+    },
+    {
+      "day": 7,
+      "when": "Экран начала дня 7 (воскресенье)",
+      "text": "\"Last shift. Survive it and the title is yours.\""
+    }
+  ],
+
+  "phrases": [
+    {
+      "id": "blackout",
+      "when": "Чёрный экран во время блэкаута (3 секунды)",
+      "text": "You black out...\n\nWhen you come to, your colleague has already sent the item to the scrapyard.\n<size=80%>Verdict: NOT APPROVED</size>"
+    },
+    {
+      "id": "report_failed",
+      "when": "Низ отчёта дня: правильных вердиктов меньше половины",
+      "text": "Less than half of the verdicts were right."
+    },
+    {
+      "id": "report_perfect",
+      "when": "Низ отчёта дня: все вердикты правильные",
+      "text": "A perfect day: your candles are restored."
+    },
+    {
+      "id": "report_passed",
+      "when": "Низ отчёта дня: день пройден, но с ошибками",
+      "text": "Good enough. This time."
+    },
+    {
+      "id": "fired_time",
+      "when": "Увольнение, 1-й кадр: закончилось время. {left} - сколько предметов осталось",
+      "text": "Time is up. Items left unread: {left}."
+    },
+    {
+      "id": "fired_mistakes",
+      "when": "Увольнение, 1-й кадр: слишком много неправильных вердиктов",
+      "text": "Too many wrong verdicts. Something cursed got out."
+    },
+    {
+      "id": "fired_desk",
+      "when": "Увольнение, 2-й кадр",
+      "text": "Your desk is cleared. The last fax stays unread."
+    },
+    {
+      "id": "fired_final",
+      "when": "Увольнение, 3-й кадр",
+      "text": "YOU ARE FIRED"
+    },
+    {
+      "id": "victory_1",
+      "when": "Победа после 7-го дня, 1-й кадр",
+      "text": "Seven shifts. The analyzer has nothing left to say."
+    },
+    {
+      "id": "victory_2",
+      "when": "Победа, 2-й кадр",
+      "text": "Even your colleague looks impressed."
+    },
+    {
+      "id": "victory_final",
+      "when": "Победа, 3-й кадр",
+      "text": "BEST EMPLOYEE"
+    }
+  ],
+
+  "credits": {
+    "when": "Титры после победы и итогов недели. Каждый элемент - отдельная строка",
+    "lines": [
+      "Amal - game design, art, the Cursed font",
+      "Mansur - code",
+      "",
+      "Word lists made with the help of AI",
+      "Fonts: Kaushan Script, Lora (SIL Open Font License)",
+      "",
+      "Thank you for playing!"
+    ]
+  },
+
+  "items": {
+    "when": "Карточка предмета в анализаторе (справа внизу) и строки отчёта дня. Предмет выбирается случайно",
+    "list": [
+      { "name": "Rusty Locket", "description": "Found around the neck of a very quiet knight." },
+      { "name": "Cipher Wheel", "description": "Its rings turn when nobody is looking." },
+      { "name": "Clay Idol", "description": "It was facing the wall. Somebody had a reason." },
+      { "name": "Silver Spoon", "description": "Still warm, though the camp fire died long ago." },
+      { "name": "Algorithm Stone", "description": "Covered in steps that lead back to the first one." },
+      { "name": "Widow's Ring", "description": "Sold three times. Returned three times." },
+      { "name": "Brass Key", "description": "Opens nothing the adventurers could find." },
+      { "name": "Offering Bowl", "description": "The last victim's name is scratched inside." },
+      { "name": "Cracked Mirror", "description": "The reflection arrives a moment late." },
+      { "name": "Bone Flute", "description": "The bard refuses to say where he got it." },
+      { "name": "Black Candle", "description": "Burns without getting any shorter." },
+      { "name": "Jester's Bell", "description": "It rang once on the way here." },
+      { "name": "Old Compass", "description": "Points at whoever holds it." },
+      { "name": "Wax Seal", "description": "From a letter that was never delivered." },
+      { "name": "Glass Eye", "description": "The pupil follows the desk lamp." },
+      { "name": "Iron Mask", "description": "Fits any face a little too well." },
+      { "name": "Dried Rose", "description": "Smells of rain and smoke." },
+      { "name": "Dwarven Gear", "description": "Keeps ticking on its own." }
+    ]
+  }
+}
