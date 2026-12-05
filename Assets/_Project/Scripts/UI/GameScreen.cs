@@ -18,6 +18,7 @@ namespace TLOW
         public bool wasCursed;
         public string playerVerdict; // "CURSED", "CLEAN" or "NOT APPROVED"
         public bool correct;
+        public string itemName;
     }
 
     /// <summary>
@@ -25,7 +26,7 @@ namespace TLOW
     /// Builds its own UI (menu TLOW/Build Game Screen Scene), then runs the item loop.
     /// Days, timer and the end-of-day report are meant to hook into the events below.
     /// </summary>
-    public class GameScreen : MonoBehaviour
+    public partial class GameScreen : MonoBehaviour
     {
         [Header("Art")]
         public Sprite bgWood;
@@ -164,6 +165,7 @@ namespace TLOW
             ShuffleNotebook();
             SetupAmbience();
             SetupHud();
+            SetupDays();
 
             if (db.targets.Length < 3 || db.junk.Length == 0)
             {
@@ -180,9 +182,15 @@ namespace TLOW
             UpdateLens();
             if (verdictPhase && verdictView && kb != null && kb.backspaceKey.wasPressedThisFrame && !TypingInField())
                 OnGlyphClicked(-1, true);
+            UpdateAnswerTyping(kb);
             // editor shortcut for testing: F9 finds the remaining words
-            if (Application.isEditor && kb != null && kb.f9Key.wasPressedThisFrame && puzzle != null && !busy)
-                while (!verdictPhase && found < 3) OnWordClicked(puzzle.targetIndices[found]);
+            if (Application.isEditor && kb != null && kb.f9Key.wasPressedThisFrame && puzzle != null && !busy && !verdictPhase)
+                foreach (int target in puzzle.targetIndices)
+                    if (!foundIdx.Contains(target)) OnWordClicked(target);
+
+            UpdateTimer(kb);
+            UpdateCheats(kb);
+            UpdateItemCard();
 
             PulseGlow();
             UpdateAmbience();
@@ -200,11 +208,11 @@ namespace TLOW
         void PrepareItem()
         {
             item++;
-            puzzle = CipherPuzzle.Generate(db, rng, junkWordsInText, decoysForEachTarget, KnownLetters());
+            puzzle = NextPuzzle();
+            PickArtifact();
             found = 0;
             foundIdx.Clear();
             revealedIdx.Clear();
-            verdictDone = false;
             verdictPhase = false;
             hovered = -1;
             ApplyHints();
@@ -221,16 +229,20 @@ namespace TLOW
             if (verdictView) yield return StartCoroutine(ExitVerdictView());
             else if (!first) { Sfx("sfx_paper", 0.6f); yield return StartCoroutine(MovePaper(paperY, 1400f, 0.45f, EaseIn)); }
 
-            if (!first || puzzle == null) PrepareItem();
+            if (!first || puzzle == null) PrepareItem(); // after a blackout puzzle is null: the item is gone
 
             Sfx("sfx_fax", 0.7f);
             yield return StartCoroutine(MovePaper(-1400f, paperOffsetTop.y, 0.8f, EaseOutCubic)); // no overshoot: the paper bottom is unpainted
             paperTargetY = paperOffsetTop.y;
+            cardReady = true;
+            if (puzzle.level == 2) yield return StartCoroutine(Explain("level2"));
+            else if (week == 1) yield return StartCoroutine(Explain("first"));
             busy = false;
         }
 
         void ApplyHints()
         {
+            if (puzzle.level == 2) { RevealAllLetters(); return; }
             foreach (var c in puzzle.hintLetters)
             {
                 var f = noteFields[c - 'A'];
@@ -256,11 +268,15 @@ namespace TLOW
             if (busy || verdictPhase || puzzle == null || index < 0) return;
             if (foundIdx.Contains(index) || revealedIdx.Contains(index)) return;
 
-            if (index == puzzle.targetIndices[found])
+            // difficulty 1: the words go in order; difficulty 2: marked words in any order
+            bool hit = puzzle.level == 2
+                ? System.Array.IndexOf(puzzle.targetIndices, index) >= 0
+                : index == puzzle.targetIndices[found];
+            if (hit)
             {
                 foundIdx.Add(index);
                 Sfx("sfx_found", 0.6f);
-                StartCoroutine(FillLetters(puzzle.targets[found]));
+                if (puzzle.level == 1) StartCoroutine(FillLetters(puzzle.targets[found]));
                 found++;
                 if (found >= 3)
                 {
@@ -307,23 +323,23 @@ namespace TLOW
             var rec = new VerdictRecord
             {
                 item = item,
+                itemName = ArtifactName,
                 word = puzzle.verdictWord,
                 wasCursed = puzzle.isCursed,
                 playerVerdict = cursed ? "CURSED" : "CLEAN",
                 correct = cursed == puzzle.isCursed
             };
             results.Add(rec);
-            verdictDone = true;
-            RefreshInfo();
+            FinishItem(rec.correct);
             OnVerdict?.Invoke(rec);
-            taskVerdictText.text = "<alpha=#66>" + puzzle.verdictWord; // the cursed font has no '_' for <s>
+            FadeVerdictOnPaper();
             StartCoroutine(Pop((RectTransform)(cursed ? cursedButton : cleanButton).transform));
             StartCoroutine(VerdictFeedback(rec));
         }
 
         TextMeshProUGUI resultStamp, resultNote;
 
-        /// <summary>A stamp slams onto the task paper: correct or wrong, and what the word really was.</summary>
+        /// <summary>The chosen verdict is stamped on the task paper. Right or wrong is told only in the day report.</summary>
         IEnumerator VerdictFeedback(VerdictRecord rec)
         {
             busy = true;
@@ -355,9 +371,9 @@ namespace TLOW
             resultStamp.transform.SetAsLastSibling();
             resultNote.transform.SetAsLastSibling();
 
-            resultStamp.text = rec.correct ? "CORRECT" : "WRONG";
-            resultStamp.color = rec.correct ? new Color32(60, 140, 60, 255) : new Color32(170, 30, 30, 255);
-            resultNote.text = "";
+            resultStamp.text = rec.playerVerdict;
+            resultStamp.color = rec.playerVerdict == "CURSED" ? new Color32(150, 30, 30, 255) : new Color32(70, 48, 34, 255);
+            resultNote.text = "filed for the day report";
             resultStamp.gameObject.SetActive(true);
             resultNote.gameObject.SetActive(true);
 
@@ -374,13 +390,11 @@ namespace TLOW
             }
             sr.localScale = Vector3.one;
             Sfx("sfx_stamp", 0.9f);
-            Sfx(rec.correct ? "sfx_correct" : "sfx_wrong", 0.6f);
             yield return new WaitForSecondsRealtime(1.4f);
 
             resultStamp.gameObject.SetActive(false);
             resultNote.gameObject.SetActive(false);
-            busy = false;
-            StartCoroutine(NextItem(false));
+            StartCoroutine(Advance(false));
         }
 
         void Mistake()
@@ -406,6 +420,7 @@ namespace TLOW
             }
             SetAlpha(dark, 0f);
             SetAlpha(flash, 0f);
+            if (lives > 0 && !busy) yield return StartCoroutine(Explain("mistake"));
         }
 
         IEnumerator Blackout()
@@ -421,14 +436,15 @@ namespace TLOW
             DamageNotes();
             var rec = new VerdictRecord
             {
-                item = item, word = puzzle.verdictWord, wasCursed = puzzle.isCursed,
+                item = item, itemName = ArtifactName, word = puzzle.verdictWord, wasCursed = puzzle.isCursed,
                 playerVerdict = "NOT APPROVED", correct = false
             };
             results.Add(rec);
+            FinishItem(false);
             OnBlackout?.Invoke();
             OnVerdict?.Invoke(rec);
 
-            blackoutText.text = "You black out...\n\nWhen you come to, your colleague has already sent the item to the scrapyard.\n<size=80%>Verdict: NOT APPROVED</size>";
+            blackoutText.text = Dialogues.Text("blackout");
             blackoutText.gameObject.SetActive(true);
             yield return new WaitForSecondsRealtime(3f);
             blackoutText.gameObject.SetActive(false);
@@ -436,9 +452,11 @@ namespace TLOW
             lives = maxLives;
             RefreshLives();
             SetPaperY(-1400f);
-            StartCoroutine(Fade(dark, 1f, 0f, 0.8f));
+            yield return StartCoroutine(Fade(dark, 1f, 0f, 0.8f)); // finished before a day report may fade in
             dark.raycastTarget = false;
-            yield return StartCoroutine(NextItem(true));
+            yield return StartCoroutine(Explain("blackout"));
+            puzzle = null; // the item went to the scrapyard
+            yield return StartCoroutine(Advance(true));
         }
 
         void DamageNotes()
@@ -534,6 +552,7 @@ namespace TLOW
 
         void RenderTask()
         {
+            if (RenderTaskLevel2()) return;
             var sb = new StringBuilder();
             for (int k = 0; k < 3 && k <= found; k++)
             {
@@ -567,6 +586,13 @@ namespace TLOW
         void RenderReading()
         {
             if (verdictHint == null) return;
+            if (puzzle != null && puzzle.level == 2)
+            {
+                verdictHint.text = verdictPhase
+                    ? "<size=70%>Translate the marked words\nwith your notes.</size>\n<size=60%>Makes sense - CURSED\nNonsense - CLEAN</size>"
+                    : "";
+                return;
+            }
             verdictHint.text = verdictPhase
                 ? "<size=70%>Translate the last word\nwith your notes.</size>\n<size=60%>Means something - CURSED\nGibberish - CLEAN</size>"
                 : "";
@@ -740,6 +766,7 @@ namespace TLOW
             if (ambSource.clip != null) ambSource.Play();
             sfxSource = gameObject.AddComponent<AudioSource>();
             sfxSource.playOnAwake = false;
+            Music.Ensure();
 
             var root = (RectTransform)canvas.transform;
             ambienceRoot = RT("Ambience", root);
@@ -826,7 +853,7 @@ namespace TLOW
                 paperGroup.localEulerAngles = new Vector3(0f, 0f, Mathf.Sin(time * 0.6f) * 0.35f);
         }
 
-        // ---- HUD: candle window (lives) and info panel (week, words left) ----
+        // ---- HUD: candle window (lives) and info panel (week, items done) ----
         [Header("HUD")]
         public int week = 1;
         [Tooltip("Filled automatically in the editor from Assets/_Project/Art/GameScene")]
@@ -837,11 +864,12 @@ namespace TLOW
         RectTransform hudWindow, hudInfo;
         Image candleImg;
         Sprite[] candleSprites; // index = lives (1..3)
-        TextMeshProUGUI weekText, wordsText;
-        int shownLives = -1, shownWeek = -1, shownWords = -1;
-        Vector2 weekHome, wordsHome;
+        TextMeshProUGUI weekText, itemsText;
+        int shownLives = -1, shownWeek = -1;
+        string shownItems;
+        Vector2 weekHome, itemsHome;
         Color hudTextColor;
-        bool candleAnimating, verdictDone, hudReady;
+        bool candleAnimating, hudReady;
 
         void SetupHud()
         {
@@ -874,14 +902,18 @@ namespace TLOW
             PlaceCenter(hudInfo, InfoRect.center.x, InfoRect.center.y, InfoRect.width, InfoRect.height);
             hudInfo.gameObject.AddComponent<HoverScale>().hoverScale = 1.04f;
             var screenColor = new Color32(232, 196, 110, 255);
-            weekText = Txt("Week", hudInfo, handFont, 110, screenColor, TextAlignmentOptions.Center);
-            PlaceCenter(weekText.rectTransform, 136f, 150f, 200f, 120f);
+            weekText = Txt("Week", hudInfo, handFont, 70, screenColor, TextAlignmentOptions.Center);
+            PlaceCenter(weekText.rectTransform, 136f, 170f, 200f, 80f);
             weekText.textWrappingMode = TextWrappingModes.NoWrap;
-            wordsText = Txt("Words", hudInfo, handFont, 34, screenColor, TextAlignmentOptions.Center);
-            PlaceCenter(wordsText.rectTransform, 136f, 62f, 220f, 50f);
-            wordsText.textWrappingMode = TextWrappingModes.NoWrap;
+            itemsText = Txt("Items", hudInfo, handFont, 34, screenColor, TextAlignmentOptions.Center);
+            PlaceCenter(itemsText.rectTransform, 136f, 59f, 200f, 40f);
+            itemsText.fontSize = 30f;
+            timerText = Txt("Timer", hudInfo, handFont, 54, screenColor, TextAlignmentOptions.Center);
+            PlaceCenter(timerText.rectTransform, 136f, 111f, 200f, 62f);
+            timerText.textWrappingMode = TextWrappingModes.NoWrap;
+            itemsText.textWrappingMode = TextWrappingModes.NoWrap;
             weekHome = weekText.rectTransform.anchoredPosition;
-            wordsHome = wordsText.rectTransform.anchoredPosition;
+            itemsHome = itemsText.rectTransform.anchoredPosition;
             hudTextColor = screenColor;
 
             // make room on the carpet: hint, stamps and loupe button go under the panels
@@ -997,9 +1029,9 @@ namespace TLOW
         void RefreshInfo()
         {
             if (!hudReady || puzzle == null) return;
-            int words = verdictDone ? 0 : 4 - found; // 3 words to find + the final word
-            if (week != shownWeek) { shownWeek = week; StartCoroutine(SnapNumber(weekText, week.ToString(), 1.7f, weekHome)); }
-            if (words != shownWords) { shownWords = words; StartCoroutine(SnapNumber(wordsText, "Words: " + words, 1.35f, wordsHome)); }
+            if (week != shownWeek) { shownWeek = week; StartCoroutine(SnapNumber(weekText, DayName(week), 1.7f, weekHome)); }
+            string items = "Items: " + itemsDone + "/" + ItemsToday; // finished today / planned today
+            if (items != shownItems) { shownItems = items; StartCoroutine(SnapNumber(itemsText, items, 1.35f, itemsHome)); }
         }
 
         /// <summary>Sharp number change: the old value jumps away, the new one slams in.</summary>
@@ -1065,7 +1097,10 @@ namespace TLOW
             }
         }
 
-        /// <summary>The book rows are built A..Z; mix them so a row's place gives nothing away.</summary>
+        /// <summary>Order of the letters in the book, top to bottom, column by column. The same in every game.</summary>
+        const string BookOrder = "QHXBMRAJVETKZCNWFOLYDPSIGU";
+
+        /// <summary>The book rows are built A..Z; reorder them so a row's place gives nothing away.</summary>
         void ShuffleNotebook()
         {
             if (glyphLabels == null || noteFields == null) return;
@@ -1077,9 +1112,8 @@ namespace TLOW
                 glyphPos[i] = glyphLabels[i].rectTransform.anchoredPosition;
                 fieldPos[i] = ((RectTransform)noteFields[i].transform).anchoredPosition;
             }
-            var slots = new List<int>();
-            for (int i = 0; i < 26; i++) slots.Add(i);
-            CipherPuzzle.Shuffle(slots, rng);
+            var slots = new int[26]; // slots[letter] = place in the book
+            for (int place = 0; place < 26; place++) slots[BookOrder[place] - 'A'] = place;
             for (int i = 0; i < 26; i++)
             {
                 glyphLabels[i].rectTransform.anchoredPosition = glyphPos[slots[i]];
@@ -1093,6 +1127,8 @@ namespace TLOW
             if (zoomButton != null) zoomButton.gameObject.SetActive(false);
             verdictView = true;
             draft = "";
+            PickGivenLetters();
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null); // keys go to the answer
             EnsureDraftUI();
             RenderDraft();
             StartGlow();
@@ -1104,12 +1140,14 @@ namespace TLOW
             Sfx("sfx_paper", 0.7f);
             StartCoroutine(MovePaper(paperY, -1400f, 0.55f, EaseIn));
             yield return StartCoroutine(MoveTask(taskZoomCenter, taskZoomScale, 0.55f));
+            if (puzzle != null && puzzle.level == 1 && verdictPhase && !busy) yield return StartCoroutine(Explain("verdict"));
         }
 
         IEnumerator ExitVerdictView()
         {
             StopGlow();
             if (draftText != null) draftText.gameObject.SetActive(false);
+            HidePhrase();
             if (zoomButton != null) zoomButton.gameObject.SetActive(true);
             yield return StartCoroutine(MoveTask(taskHome, 1f, 0.35f));
             verdictView = false;
@@ -1162,9 +1200,9 @@ namespace TLOW
         void RenderDraft()
         {
             if (draftText == null) return;
-            draftText.text = draft.Length == 0
-                ? "<alpha=#77>click glowing symbols<alpha=#FF>"
-                : "Answer: <u>" + string.Join(" ", draft.ToCharArray()) + "</u>";
+            if (RenderPhraseAnswer()) return;
+            int typed = 0;
+            draftText.text = "Answer: " + Slots(puzzle.verdictWord, 0, ref typed);
         }
 
         /// <summary>Glowing symbol: write its letter (as the notebook says) into the answer. -1 or right click: erase.</summary>
@@ -1175,7 +1213,7 @@ namespace TLOW
             {
                 if (draft.Length > 0) draft = draft.Substring(0, draft.Length - 1);
             }
-            else if (draft.Length < puzzle.verdictWord.Length + 3)
+            else if (draft.Length < AnswerLimit)
             {
                 draft += NoteLetter(index) ?? "?";
                 if (glyphLabels[index] != null) StartCoroutine(Pop(glyphLabels[index].rectTransform));
@@ -1384,6 +1422,7 @@ namespace TLOW
         void RenderFocusPanel()
         {
             if (focusPanel == null || puzzle == null) return;
+            if (RenderFocusLevel2()) return;
 
             // letters the task needs, and what the notebook says about them
             var rows = new List<(string glyph, bool glyphIsCursed, string letter)>();
@@ -1416,6 +1455,7 @@ namespace TLOW
 
             const float rowH = 62f;
             float top = verdictPhase ? 185f : 250f;
+            int perColumn = rows.Count > 10 ? (rows.Count + 1) / 2 : Mathf.Max(1, rows.Count);
             for (int r = 0; r < rows.Count; r++)
             {
                 if (focusRows.Count <= r)
@@ -1434,10 +1474,14 @@ namespace TLOW
                     focusRows.Add(new[] { g, eq, l });
                 }
                 var row = focusRows[r];
-                float y = -(top + r * rowH);
-                row[0].rectTransform.anchoredPosition = new Vector2(170f, y);
-                row[1].rectTransform.anchoredPosition = new Vector2(280f, y);
-                row[2].rectTransform.anchoredPosition = new Vector2(390f, y);
+                float y = -(top + (r % perColumn) * rowH);
+                bool two = rows.Count > perColumn;
+                float x0 = two ? (r < perColumn ? 75f : 355f) : 170f;
+                float step = two ? 65f : 110f;
+                row[0].rectTransform.anchoredPosition = new Vector2(x0, y);
+                row[1].rectTransform.anchoredPosition = new Vector2(x0 + step, y);
+                row[2].rectTransform.anchoredPosition = new Vector2(x0 + step * 2f, y);
+                foreach (var t in row) t.rectTransform.sizeDelta = new Vector2(step, rowH);
                 row[0].font = rows[r].glyphIsCursed ? cursedFont : handFont;
                 row[0].text = rows[r].glyph;
                 row[2].text = rows[r].letter;
@@ -1449,6 +1493,17 @@ namespace TLOW
             for (int r = rows.Count; r < focusRows.Count; r++)
                 foreach (var t in focusRows[r]) t.gameObject.SetActive(false);
 
+            EnsureCardExample();
+            cardExampleText.gameObject.SetActive(!verdictPhase);
+            if (!verdictPhase) cardExampleText.text = ExampleFor(puzzle.targets[Mathf.Clamp(found, 0, 2)]);
+
+            var size = focusPanel.sizeDelta;
+            size.y = top + Mathf.Min(rows.Count, perColumn) * rowH + 50f;
+            focusPanel.sizeDelta = size;
+        }
+
+        void EnsureCardExample()
+        {
             if (cardExampleText == null)
             {
                 cardExampleText = Txt("ApproxTranslation", focusPanel, cursedFont, 58, Ink, TextAlignmentOptions.Center);
@@ -1459,12 +1514,6 @@ namespace TLOW
                 rt.sizeDelta = new Vector2(-40f, 70f);
                 rt.anchoredPosition = new Vector2(0f, -170f);
             }
-            cardExampleText.gameObject.SetActive(!verdictPhase);
-            if (!verdictPhase) cardExampleText.text = ExampleFor(puzzle.targets[Mathf.Clamp(found, 0, 2)]);
-
-            var size = focusPanel.sizeDelta;
-            size.y = top + rows.Count * rowH + 50f;
-            focusPanel.sizeDelta = size;
         }
 
         /// <summary>Letters the notebook already maps correctly.</summary>
@@ -1578,6 +1627,8 @@ namespace TLOW
             // park the cursed sheet below the screen until the desk is ready (and keep the scroll from pulling it back)
             SetPaperY(-1400f);
             paperTargetY = -1400f;
+            if (week == 1) yield return StartCoroutine(WelcomeScreen());
+            yield return StartCoroutine(DayStartScreen());
 
             Sfx("sfx_paper", 0.5f);
             float t = 0f, dur = 0.7f, end = 0.6f + dur;

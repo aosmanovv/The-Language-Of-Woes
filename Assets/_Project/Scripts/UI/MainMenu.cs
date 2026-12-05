@@ -48,9 +48,11 @@ namespace TLOW
         const float PlayShadow = 43f; // dark strip under the top button
         static readonly Rect QuitRect = new Rect(60, 617, 412, 105);
 
-        RectTransform stage, handRt, playRt, quitRt;
+        RectTransform stage, handRt, playRt, quitRt, dayRt, volumeRt;
         Image blurImg, fadeImg;
-        CanvasGroup playGroup, quitGroup;
+        CanvasGroup playGroup, quitGroup, dayGroup, volumeGroup, titleGroup;
+        GameObject dayRow;
+        TextMeshProUGUI volumeLabel;
         Vector2 handHome;
         float idleTime;
         bool skip, introDone, leaving;
@@ -65,6 +67,7 @@ namespace TLOW
 
         void Start()
         {
+            Music.Ensure();
             var amb = gameObject.AddComponent<AudioSource>();
             amb.clip = Resources.Load<AudioClip>("Audio/amb_room");
             amb.loop = true;
@@ -115,7 +118,10 @@ namespace TLOW
             // buttons slide out from the left edge
             Play("sfx_paper", 0.6f);
             StartCoroutine(ShowButton(playRt, playGroup, 0f));
-            yield return ShowButton(quitRt, quitGroup, 0.15f);
+            StartCoroutine(ShowButton(quitRt, quitGroup, 0.12f));
+            StartCoroutine(ShowButton(dayRt, dayGroup, 0.24f));
+            StartCoroutine(ShowButton((RectTransform)titleGroup.transform, titleGroup, 0.24f));
+            yield return ShowButton(volumeRt, volumeGroup, 0.36f);
             introDone = true;
         }
 
@@ -164,10 +170,13 @@ namespace TLOW
 
         // ---------- buttons ----------
 
-        void OnPlay()
+        void OnPlay() => StartGame(1);
+
+        void StartGame(int day)
         {
             if (leaving) return;
             leaving = true;
+            GameSettings.NewGame(day);
             Play("sfx_stamp", 0.7f);
             StartCoroutine(Leave(() => SceneManager.LoadScene(gameScene)));
         }
@@ -242,10 +251,65 @@ namespace TLOW
             playRt = MakeButton("Play", PlayRect, playText, 64f, PlayShadow, OnPlay, out playGroup);
             quitRt = MakeButton("Quit", QuitRect, quitText, 44f, 0f, OnQuit, out quitGroup);
 
+            dayRt = MakeButton("Days", QuitRect, "Choose a day", 44f, 0f, () => dayRow.SetActive(!dayRow.activeSelf), out dayGroup);
+            dayRt.anchoredPosition = At(266f, 665f);
+            quitRt.anchoredPosition = At(266f, 425f); // "leave" goes last
+            volumeRt = MakeButton("Volume", QuitRect, GameSettings.VolumeLabel, 44f, 0f, () =>
+            {
+                GameSettings.CycleVolume();
+                volumeLabel.text = GameSettings.VolumeLabel;
+            }, out volumeGroup);
+            volumeRt.anchoredPosition = At(266f, 545f);
+            volumeLabel = volumeRt.GetComponentInChildren<TextMeshProUGUI>();
+
+            dayRow = new GameObject("DayRow", typeof(RectTransform));
+            dayRow.transform.SetParent(stage, false);
+            for (int d = 1; d <= 7; d++)
+            {
+                int day = d;
+                var rt = MakeButton("Day" + d, QuitRect, d.ToString(), 44f, 0f, () => StartGame(day), out var g);
+                rt.SetParent(dayRow.transform, false);
+                rt.sizeDelta = new Vector2(78f, 90f);
+                rt.anchoredPosition = At(100f + (d - 1) * 86f, 315f);
+                var label = rt.GetComponentInChildren<TextMeshProUGUI>();
+                label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
+                label.color = new Color32(232, 220, 192, 255);
+                g.alpha = 1f;
+                g.interactable = g.blocksRaycasts = true;
+            }
+            dayRow.SetActive(false);
+
+            var title = new GameObject("Title", typeof(RectTransform), typeof(CanvasGroup));
+            title.transform.SetParent(stage, false);
+            titleGroup = title.GetComponent<CanvasGroup>();
+            titleGroup.alpha = 0f;
+            titleGroup.blocksRaycasts = false;
+            Heading(title.transform, ScreenArt.Load().cursedFont, "THE LANGUAGE OF WOES", At(500f, 175f), new Vector2(880f, 100f), 72f);
+            Heading(title.transform, font, "The Language of Woes", At(500f, 90f), new Vector2(880f, 60f), 40f);
+
             fadeImg = Layer("Fade", canvasGo.transform, null);
             Stretch(fadeImg.rectTransform);
             fadeImg.color = Color.black;
             fadeImg.raycastTarget = false;
+        }
+
+        /// <summary>A point of the 1920x1080 picture (origin bottom-left) on the centred stage.</summary>
+        static Vector2 At(float x, float y) => new Vector2(x - 960f, y - 540f);
+
+        static void Heading(Transform parent, TMP_FontAsset face, string text, Vector2 position, Vector2 size, float fontSize)
+        {
+            var t = new GameObject("Heading", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+            t.rectTransform.SetParent(parent, false);
+            t.rectTransform.anchoredPosition = position;
+            t.rectTransform.sizeDelta = size;
+            if (face != null) t.font = face;
+            t.text = text;
+            t.enableAutoSizing = true;
+            t.fontSizeMin = 20f;
+            t.fontSizeMax = fontSize;
+            t.alignment = TextAlignmentOptions.Left;
+            t.color = new Color32(232, 220, 192, 255);
+            t.raycastTarget = false;
         }
 
         RectTransform MakeButton(string name, Rect r, string label, float size, float shadow, UnityEngine.Events.UnityAction onClick, out CanvasGroup group)

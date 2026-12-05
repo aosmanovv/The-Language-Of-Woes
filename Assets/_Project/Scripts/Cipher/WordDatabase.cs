@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace TLOW
 {
-    /// <summary>Word lists from words.json (packs for difficulty 2 are not read here yet).</summary>
+    /// <summary>Word lists from words.json (packs are the 3-word phrases of difficulty 2).</summary>
     [Serializable]
     public class WordDatabase
     {
@@ -12,6 +13,8 @@ namespace TLOW
         public string[] targets;
         public string[] verdictCursed;
         public string[] verdictClean;
+        [NonSerialized] public List<string[]> packsCursed; // story order
+        [NonSerialized] public List<string[]> packsClean;
 
         public static WordDatabase FromJson(string json)
         {
@@ -21,11 +24,28 @@ namespace TLOW
             db.targets ??= new string[0];
             db.verdictCursed ??= new string[0];
             db.verdictClean ??= new string[0];
+            // JsonUtility cannot read arrays inside arrays
+            db.packsCursed = ReadPacks(json, "packsCursed");
+            db.packsClean = ReadPacks(json, "packsClean");
             return db;
+        }
+
+        static List<string[]> ReadPacks(string json, string key)
+        {
+            var packs = new List<string[]>();
+            var block = Regex.Match(json, "\"" + key + "\"\\s*:\\s*\\[((?:\\s*\\[[^\\[\\]]*\\]\\s*,?)*)\\s*\\]");
+            foreach (Match pack in Regex.Matches(block.Groups[1].Value, "\\[([^\\[\\]]*)\\]"))
+            {
+                var words = new List<string>();
+                foreach (Match word in Regex.Matches(pack.Groups[1].Value, "\"([^\"]+)\""))
+                    words.Add(word.Groups[1].Value);
+                if (words.Count == 3) packs.Add(words.ToArray());
+            }
+            return packs;
         }
     }
 
-    /// <summary>One item for difficulty 1: the cursed text, 3 words to find and the verdict word.</summary>
+    /// <summary>One item: the cursed text and 3 words to find (difficulty 1) or to mark (difficulty 2).</summary>
     public class CipherPuzzle
     {
         public readonly List<string> words = new List<string>();
@@ -35,6 +55,65 @@ namespace TLOW
         public string verdictWord;
         public bool isCursed;
         public int paragraphBreak;
+        public int level = 1;
+        public char greenDigit, redDigit; // difficulty 2
+
+        /// <summary>
+        /// Difficulty 2: exactly the 3 words of the pack contain the green digit and no red digit.
+        /// They appear in the text in phrase order.
+        /// </summary>
+        public static CipherPuzzle GenerateMarked(WordDatabase db, System.Random rng, string[] pack, bool cursed, int junkCount)
+        {
+            var p = new CipherPuzzle { level = 2, isCursed = cursed };
+            int g = rng.Next(10);
+            int r = (g + 1 + rng.Next(9)) % 10;
+            p.greenDigit = (char)('0' + g);
+            p.redDigit = (char)('0' + r);
+            p.verdictWord = string.Join(" ", pack);
+
+            var others = new List<char>();
+            for (char d = '0'; d <= '9'; d++) if (d != p.greenDigit && d != p.redDigit) others.Add(d);
+            Func<char> other = () => others[rng.Next(others.Count)];
+            Func<string, char, string> put = (word, digit) => word.Insert(rng.Next(word.Length + 1), digit.ToString());
+
+            var junk = new List<string>(db.junk);
+            Shuffle(junk, rng);
+            var pool = new List<string>();
+            for (int i = 0; i < Math.Min(junkCount, junk.Count); i++)
+            {
+                string w = junk[i];
+                switch (i % 4)
+                {
+                    case 0: w = put(put(w, p.greenDigit), p.redDigit); break; // trap: both digits
+                    case 1: w = put(w, p.redDigit); break;
+                    case 2: w = put(w, other()); break;
+                }                                                              // case 3: no digits
+                pool.Add(w);
+            }
+            Shuffle(pool, rng);
+
+            var marked = new string[3];
+            for (int k = 0; k < 3; k++)
+            {
+                p.targets[k] = pack[k];
+                marked[k] = put(pack[k], p.greenDigit);
+                if (rng.Next(2) == 0) marked[k] = put(marked[k], other());
+            }
+
+            var spots = new List<int>();
+            for (int i = 0; i < pool.Count + 3; i++) spots.Add(i);
+            Shuffle(spots, rng);
+            spots = spots.GetRange(0, 3);
+            spots.Sort();
+            for (int k = 0; k < 3; k++)
+            {
+                pool.Insert(spots[k], marked[k]);
+                p.targetIndices[k] = spots[k];
+            }
+            p.words.AddRange(pool);
+            p.paragraphBreak = Math.Max(4, p.words.Count / 2 + rng.Next(-3, 4));
+            return p;
+        }
 
         public static CipherPuzzle Generate(WordDatabase db, System.Random rng, int junkCount, int decoysPerTarget, ICollection<char> knownLetters = null)
         {
