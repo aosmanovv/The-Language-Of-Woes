@@ -175,8 +175,8 @@ namespace TLOW
             var s = NewScreen("Welcome", true);
             Card(s.page, 960f, 540f, 1560f, 1040f);
             Line(s.page, memo.title, 960f, 865f, 1100f, 100f, 58f, Ink);
-            var body = Line(s.page, "", 960f, 580f, 1080f, 440f, 36f, Ink);
-            var signature = Line(s.page, "", 960f, 325f, 1000f, 45f, 28f, CursedInk);
+            var body = Line(s.page, "", 960f, 575f, 1080f, 420f, 44f, Ink);
+            var signature = Line(s.page, "", 960f, 330f, 1050f, 50f, 34f, CursedInk);
             var button = Press(s.page, "", 960f, 215f, 460f, 115f, () => s.choice = 0);
             for (int i = 0; i < memo.pages.Length; i++)
             {

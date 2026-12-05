@@ -2,25 +2,23 @@
   "_help": "Все реплики игры. Поле when - комментарий, когда фраза появляется (игра его не читает). Меняйте только text, lines, name, description. id не менять. Перенос строки - \\n.",
 
   "welcome": {
-    "when": "Письмо из двух страниц. Один раз за новую игру, перед экраном начала 1-го дня. lines - абзацы страницы",
+    "when": "Письмо из двух страниц. Один раз за новую игру, перед экраном начала 1-го дня. lines - абзацы страницы. Пишите коротко",
     "title": "Welcome to the Curse Indicating Department!",
     "pages": [
       {
         "lines": [
-          "Here you will examine the things that adventurers bring home from ruins and raids. Our analyzer reads each one and answers in the Language of Woes, so translate its answer and stamp the item CURSED or CLEAN.",
-          "We have been very careful since we lost the Queen, who fell ill, as the Druid confirmed, and died in an accident, as the Archivist recorded. Shortly before, she had complained that the chronicles were getting ahead of themselves.",
-          "Now the Alchemist's medicine lets the King hear her again, and happily she tells him to listen to all three of his advisors."
+          "We check everything that adventurers bring home from ruins and raids, before it reaches the royal vaults.",
+          "We have been especially careful since the Queen's unfortunate accident."
         ]
       },
       {
         "lines": [
-          "This week's crates come from Alder Ford, a village attacked on the night of its harvest festival. The chronicle blames the highlanders, so the King has gone to war with them. If that entry looks three days older than the attack, it is only a filing error.",
-          "While unpacking, you may find sweet metallic ash, or black roots that were not there yesterday. This is normal, because the advisors are preparing something wonderful, and each of them is sure it is meant for him.",
-          "Finally, the chronicle says nobody survived. So if you meet a child who remembers a lullaby, please tell the Archivist at once."
+          "The Department answers to the King's three advisors: the Alchemist, the Druid and the Archivist.",
+          "Your job is to read the analyzer's faxes, translate its answer and stamp each item CURSED or CLEAN."
         ]
       }
     ],
-    "ps": "Signed on behalf of the Management by the Archivist.",
+    "ps": "Mistakes cost candles. Mind the clock.",
     "next": "Read on",
     "button": "Report for duty"
   },
